@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROAS Profit Calculator</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --card: #161c30;
+    --card-2: #1e2640;
+    --border: #2c3656;
+    --text: #e9ecf8;
+    --muted: #9aa4c4;
+    --accent: #f59e0b;
+    --accent-2: #fbbf24;
+    --profit: #34d399;
+    --loss: #fb7185;
+    --profit-bg: rgba(52, 211, 153, 0.13);
+    --loss-bg: rgba(251, 113, 133, 0.13);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background:
+      radial-gradient(1100px 600px at 15% -10%, rgba(245, 158, 11, 0.18), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(52, 211, 153, 0.10), transparent 55%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    line-height: 1.5;
+    padding: 24px 16px 60px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 {
+    font-size: 1.9rem;
+    margin: 0 0 6px;
+    background: linear-gradient(90deg, #fcd34d, #f59e0b 45%, #34d399);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  }
+  .panel h2 { margin: 0 0 16px; font-size: 1.1rem; }
+
+  .inputs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--border);
+    color: var(--text);
+    font-size: 9px;
+    font-weight: 700;
+    font-style: normal;
+    margin-left: 5px;
+    cursor: help;
+    position: relative;
+    vertical-align: middle;
+  }
+  .info:hover { background: var(--accent); color: #2a1a00; }
+  .info::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: 160%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 210px;
+    background: #0b1020;
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 9px 11px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    z-index: 20;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+  .info::before {
+    content: "";
+    position: absolute;
+    top: 110%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 6px solid transparent;
+    border-bottom-color: var(--border);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+    z-index: 20;
+  }
+  .info:hover::after, .info:hover::before { opacity: 1; }
+  .field .input-wrap { position: relative; }
+  .field .prefix {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 12px 10px 38px;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    color: var(--text);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .field .suffix {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+  .field input.pct { padding: 10px 30px 10px 12px; }
+  .note { color: var(--muted); font-size: 0.8rem; margin: 16px 0 0; font-style: italic; }
+
+  .placeholder { text-align: center; color: var(--muted); font-size: 0.95rem; padding: 28px 16px; }
+
+  .actions { margin-top: 20px; text-align: center; }
+  .actions button {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #2a1a00;
+    border: none;
+    border-radius: 11px;
+    padding: 13px 36px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 12px 26px -10px rgba(245, 158, 11, 0.65);
+    transition: filter 0.15s, transform 0.05s, box-shadow 0.15s;
+  }
+  .actions button:hover { filter: brightness(1.08); box-shadow: 0 16px 32px -10px rgba(245, 158, 11, 0.8); }
+  .actions button:active { transform: translateY(1px); }
+
+  .roas-chip {
+    display: inline-block;
+    background: var(--accent);
+    color: #2a1a00;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 14px;
+  }
+  .tile {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 14px 16px;
+  }
+  .tile .t-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+  .tile .t-value { font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+
+  .chart-title { font-size: 0.95rem; margin: 26px 0 14px; }
+  .chart-area { display: flex; gap: 32px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .pie { flex: 0 0 auto; }
+  .pie svg { width: 540px; max-width: 100%; height: auto; }
+  .pie .wedge { stroke: var(--card); stroke-width: 2; }
+  .pie .leader { stroke: #6b7494; stroke-width: 1.2; }
+  .pie .leader-dot { fill: #6b7494; }
+  .pie-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+  .pie-pct { fill: var(--muted); font-size: 11px; }
+  .pie-center-sub { fill: var(--muted); font-size: 12px; }
+  .pie-center-val { fill: var(--text); font-size: 19px; font-weight: 700; }
+  .legend { display: flex; flex-direction: column; gap: 9px; font-size: 0.88rem; }
+  .legend .row { display: flex; align-items: center; gap: 10px; }
+  .legend .swatch { width: 12px; height: 12px; border-radius: 3px; flex: 0 0 auto; }
+  .legend .lg-label { color: var(--muted); min-width: 96px; }
+  .legend .lg-val { font-weight: 600; white-space: nowrap; }
+  .legend .lg-pct { color: var(--muted); margin-left: 2px; }
+
+  .breakeven {
+    display: flex;
+    align-items: stretch;
+    gap: 24px;
+    flex-wrap: wrap;
+    background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(52,211,153,0.10));
+    border: 1px solid rgba(245,158,11,0.55);
+    border-radius: 16px;
+    padding: 22px 26px;
+    margin-bottom: 22px;
+    box-shadow: 0 18px 44px -22px rgba(245, 158, 11, 0.5);
+  }
+  .breakeven .stat { flex: 1 1 220px; }
+  .breakeven .divider { width: 1px; background: var(--accent); opacity: 0.4; }
+  .breakeven .label { font-size: 0.95rem; color: var(--accent-2); font-weight: 600; }
+  .breakeven .label small { display: block; color: var(--muted); font-weight: 400; font-size: 0.78rem; margin-top: 3px; }
+  .breakeven .value { font-size: 2.2rem; font-weight: 700; color: #fff; margin-top: 8px; }
+  .breakeven .value.invalid { font-size: 1.1rem; color: var(--loss); }
+  .breakeven .value.neg { color: var(--loss); }
+  @media (max-width: 520px) { .breakeven .divider { display: none; } }
+
+  .section-sub { color: var(--muted); font-size: 0.88rem; margin: -6px 0 18px; }
+  .profit-chart svg { width: 100%; height: auto; display: block; }
+  .profit-chart .bar-val { font-size: 12px; font-weight: 700; }
+  .profit-chart .bv-pos { fill: #4cd3aa; }
+  .profit-chart .bv-neg { fill: #e07688; }
+  .profit-chart .bar-x { fill: var(--muted); font-size: 13px; font-weight: 600; }
+  .profit-chart .bar-x-cur { fill: var(--accent); }
+  .profit-chart .bar-you { fill: var(--accent); font-size: 9px; font-weight: 700; letter-spacing: 0.08em; }
+  .profit-chart .bar-zero { fill: var(--muted); font-size: 10px; }
+  .profit-chart rect.bar { cursor: pointer; transition: opacity 0.12s; }
+  .profit-chart rect.bar:hover { opacity: 1; }
+  .profit-chart rect.bar-active {
+    opacity: 1;
+    stroke: #22d3ee;
+    stroke-width: 3;
+    filter: drop-shadow(0 0 7px rgba(34, 211, 238, 0.7));
+  }
+
+  .bar-popup {
+    position: fixed;
+    z-index: 100;
+    pointer-events: none;
+    background: #0b1020;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    width: 430px;
+  }
+  .bp-title { font-size: 0.82rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+  .bp-body { display: flex; align-items: center; gap: 14px; }
+  .bp-legend { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+  .bp-row { display: grid; grid-template-columns: 10px 68px 1fr auto; align-items: center; gap: 8px; font-size: 0.72rem; }
+  .bp-dot { width: 9px; height: 9px; border-radius: 2px; }
+  .bp-l { color: var(--muted); white-space: nowrap; }
+  .bp-v { font-weight: 600; white-space: nowrap; }
+  .bp-p { color: var(--muted); width: 30px; text-align: right; }
+
+  .details-table { margin-top: 22px; }
+  .details-table summary {
+    cursor: pointer;
+    color: var(--accent-2);
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 8px 0;
+    user-select: none;
+  }
+  .details-table summary:hover { color: var(--accent); }
+  .details-table[open] summary { margin-bottom: 12px; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  thead th {
+    text-align: right;
+    padding: 12px 14px;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  thead th:first-child, tbody td:first-child { text-align: left; }
+  tbody td {
+    text-align: right;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody td:first-child {
+    font-weight: 600;
+    color: var(--muted);
+    border-right: 1px solid var(--border);
+  }
+  thead th:first-child { border-right: 1px solid var(--border); }
+  thead th:not(:first-child) { font-size: 0.95rem; font-weight: 700; }
+  .status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .status.profit { background: var(--profit); color: #052e16; }
+  .status.loss { background: var(--loss); color: #450a0a; }
+  .pos { color: var(--profit); }
+  .neg { color: var(--loss); }
+
+  @media (max-width: 520px) {
+    thead th, tbody td { padding: 10px 8px; font-size: 0.82rem; }
+    .breakeven .value { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ROAS Profit Calculator</h1>
+    <p>See how profitability changes across return-on-ad-spend scenarios.</p>
+  </header>
+
+  <section class="panel">
+    <h2>Inputs</h2>
+    <div class="inputs">
+      <div class="field">
+        <label for="currentRoas">Your Current ROAS<span class="info" data-tip="Revenue earned per rupee of ad spend. E.g. 4 means you make Rs 4 for every Rs 1 spent on ads.">i</span></label>
+        <div class="input-wrap"><span class="suffix">×</span>
+          <input type="number" class="pct" id="currentRoas" value="4" min="0" step="0.1">
+        </div>
+      </div>
+      <div class="field">
+        <label for="adSpend">Ad Spend<span class="info" data-tip="Total amount you plan to spend on advertising for this period.">i</span></label>
+        <div class="input-wrap"><span class="prefix">Rs</span>
+          <input type="number" id="adSpend" value="100000" min="0" step="5000">
+        </div>
+      </div>
+      <div class="field">
+        <label for="sellingPrice">Product Price<span class="info" data-tip="The price a customer pays for one unit — your selling price per order.">i</span></label>
+        <div class="input-wrap"><span class="prefix">Rs</span>
+          <input type="number" id="sellingPrice" value="3500" min="0" step="100">
+        </div>
+      </div>
+      <div class="field">
+        <label for="cogs">Cost of Goods Sold<span class="info" data-tip="What it costs you to buy or produce one unit of the product (excludes shipping & ads).">i</span></label>
+        <div class="input-wrap"><span class="prefix">Rs</span>
+          <input type="number" id="cogs" value="1000" min="0" step="50">
+        </div>
+      </div>
+      <div class="field">
+        <label for="shipping">Shipping Cost<span class="info" data-tip="Delivery / courier cost you bear for one order. Lost on returns.">i</span></label>
+        <div class="input-wrap"><span class="prefix">Rs</span>
+          <input type="number" id="shipping" value="200" min="0" step="50">
+        </div>
+      </div>
+      <div class="field">
+        <label for="withholdingTax">Govt. Withholding Tax<span class="info" data-tip="Tax withheld on each sale, as a % of the product price. Recovered if an order is returned.">i</span></label>
+        <div class="input-wrap"><span class="suffix">%</span>
+          <input type="number" class="pct" id="withholdingTax" value="4" min="0" step="0.25">
+        </div>
+      </div>
+      <div class="field">
+        <label for="otherCosts">Overhead, Rent &amp; Labour<span class="info" data-tip="Fixed costs spread per order: (rent + salaries + petty expenses) ÷ number of orders.">i</span></label>
+        <div class="input-wrap"><span class="prefix">Rs</span>
+          <input type="number" id="otherCosts" value="180" min="0" step="20">
+        </div>
+      </div>
+      <div class="field">
+        <label for="returnRate">Return Rate<span class="info" data-tip="% of orders that get refunded. Returned items are restocked (COGS & tax recovered) but shipping, overhead & ad spend are lost.">i</span></label>
+        <div class="input-wrap"><span class="suffix">%</span>
+          <input type="number" class="pct" id="returnRate" value="15" min="0" max="100" step="1">
+        </div>
+      </div>
+    </div>
+    <p class="note">Returns assumption: refunded orders are restocked (COGS &amp; tax recovered), while shipping, overhead and ad spend are sunk.</p>
+    <div class="actions">
+      <button type="button" id="calcBtn">Calculate</button>
+    </div>
+  </section>
+
+  <p class="placeholder" id="placeholder">Enter your numbers above and press <strong>Calculate</strong> to see your results.</p>
+
+  <div id="results" hidden>
+  <div class="breakeven">
+    <div class="stat">
+      <div class="label">Breakeven ROAS
+        <small>Minimum ROAS needed to avoid a loss</small>
+      </div>
+      <div class="value" id="breakevenValue">—</div>
+    </div>
+    <div class="divider"></div>
+    <div class="stat">
+      <div class="label">Contribution Margin
+        <small>Left per order for ads &amp; profit</small>
+      </div>
+      <div class="value" id="cmValue">—</div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>Your Current Performance <span class="roas-chip" id="actualRoasLabel"></span></h2>
+    <div class="stat-grid" id="actualStats"></div>
+    <h3 class="chart-title">Where your revenue goes</h3>
+    <div class="chart-area">
+      <div class="pie" id="actualPie"></div>
+      <div class="legend" id="actualLegend"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Profit Based on ROAS</h2>
+    <p class="section-sub">Net profit at each ROAS level. Green bars are profitable, red are a loss — your current ROAS is highlighted. <strong>Hover a bar</strong> to see its revenue breakdown.</p>
+    <div id="profitChart" class="profit-chart"></div>
+    <details class="details-table">
+      <summary>Show full breakdown table</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr id="tableHead"></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  </div>
+</div>
+
+<div id="barPopup" class="bar-popup" hidden></div>
+
+<script>
+  const ids = ["currentRoas", "adSpend", "sellingPrice", "cogs", "shipping", "withholdingTax", "otherCosts", "returnRate"];
+  const el = {};
+  ids.forEach(id => el[id] = document.getElementById(id));
+
+  const money = n => "Rs " + Math.round(n).toLocaleString("en-PK", { maximumFractionDigits: 0 });
+  const count = n => Math.round(n).toLocaleString("en-PK");
+  const num = id => parseFloat(el[id].value) || 0;
+
+  // Shared revenue-breakdown parts (used by the donut and the hover popup)
+  const REVENUE_PARTS = [
+    { label: "Net Profit", key: "netProfit",     color: "#2bb38a", profit: true },
+    { label: "Ad Spend",   key: "adSpend",       color: "#d99a2b" },
+    { label: "COGS",       key: "cogsTotal",     color: "#4f7cc4" },
+    { label: "Shipping",   key: "shippingTotal", color: "#7c6fb0" },
+    { label: "W. Tax",     key: "taxTotal",      color: "#5aa6a6" },
+    { label: "Overhead",   key: "overheadTotal", color: "#c08552" },
+    { label: "Returns",    key: "returns",       color: "#c4566a" },
+  ];
+  const revenueSlices = (m) => REVENUE_PARTS.map(p => ({
+    label: p.label,
+    value: p.profit ? Math.max(m[p.key], 0) : m[p.key],
+    color: p.color,
+  })).filter(s => s.value > 0);
+
+  // Compact donut (ring only) for small popups
+  const compactDonut = (slices, total) => {
+    const cx = 66, cy = 66, R = 54, innerR = 32;
+    const point = (a, rad) => [cx + rad * Math.sin(a), cy - rad * Math.cos(a)];
+    let ang = 0, paths = "";
+    slices.forEach(s => {
+      const frac = s.value / total;
+      const a0 = ang * 2 * Math.PI; ang += frac; const a1 = ang * 2 * Math.PI;
+      const [x0, y0] = point(a0, R), [x1, y1] = point(a1, R);
+      const [ix1, iy1] = point(a1, innerR), [ix0, iy0] = point(a0, innerR);
+      const large = (a1 - a0) > Math.PI ? 1 : 0;
+      paths += `<path d="M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${R} ${R} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}
+        L ${ix1.toFixed(2)} ${iy1.toFixed(2)} A ${innerR} ${innerR} 0 ${large} 0 ${ix0.toFixed(2)} ${iy0.toFixed(2)} Z"
+        fill="${s.color}" stroke="#0b1020" stroke-width="1.5"/>`;
+    });
+    return `<svg viewBox="0 0 132 132" width="164" height="164">${paths}</svg>`;
+  };
+
+  const barPopupContent = (col) => {
+    const slices = revenueSlices(col);
+    const total = slices.reduce((t, s) => t + s.value, 0) || 1;
+    const legend = slices.map(s =>
+      `<div class="bp-row"><span class="bp-dot" style="background:${s.color}"></span>
+        <span class="bp-l">${s.label}</span><span class="bp-v">${money(s.value)}</span>
+        <span class="bp-p">${Math.round((s.value / total) * 100)}%</span></div>`).join("");
+    return `<div class="bp-title">${col.roas}× ROAS · Revenue ${money(col.grossRevenue)}</div>
+      <div class="bp-body">${compactDonut(slices, total)}<div class="bp-legend">${legend}</div></div>`;
+  };
+
+  let chartCols = [];   // latest per-ROAS data for the hover popup
+
+  function renderActual(a, roas) {
+    document.getElementById("actualRoasLabel").textContent = roas + "× ROAS";
+    const p = a.isProfit ? "pos" : "neg";
+    const s = a.safety >= 0 ? "pos" : "neg";
+    const tile = (label, value, cls = "") =>
+      `<div class="tile"><div class="t-label">${label}</div><div class="t-value ${cls}">${value}</div></div>`;
+    document.getElementById("actualStats").innerHTML =
+      tile("Revenue", money(a.grossRevenue)) +
+      tile("Returns", "−" + money(a.returns), "neg") +
+      tile("Net Revenue", money(a.revenue)) +
+      tile("Orders", count(a.orders)) +
+      tile("Total Cost", money(a.totalCost)) +
+      tile("Net Profit", money(a.netProfit), p) +
+      tile("Net Profit / Order", money(a.profitPerOrder), p) +
+      tile("Margin %", Math.round(a.margin) + "%", p) +
+      tile("Margin of Safety", Math.round(a.safety) + "%", s) +
+      tile("Status", `<span class="status ${a.isProfit ? "profit" : "loss"}">${a.isProfit ? "Profit" : "Loss"}</span>`);
+
+    // Donut: how revenue is split across costs + profit
+    const slices = revenueSlices(a);
+
+    const total = slices.reduce((t, sl) => t + sl.value, 0) || 1;
+
+    // Donut with leader-line labels
+    const W = 540, H = 330, cx = 270, cy = 162, R = 120, innerR = 72, elbowR = R + 16;
+    const point = (a, rad) => [cx + rad * Math.sin(a), cy - rad * Math.cos(a)];
+
+    let ang = 0;
+    const items = slices.map(sl => {
+      const frac = sl.value / total;
+      const a0 = ang * 2 * Math.PI;
+      ang += frac;
+      const a1 = ang * 2 * Math.PI;
+      const mid = (a0 + a1) / 2;
+      const side = Math.sin(mid) >= 0 ? 1 : -1;
+      return { sl, frac, a0, a1, mid, side, y: cy - (R + 34) * Math.cos(mid) };
+    });
+
+    // Push labels apart vertically per side so they never overlap
+    const spread = (group) => {
+      group.sort((x, y) => x.y - y.y);
+      const gap = 34, top = 18, bot = H - 18;
+      for (let i = 1; i < group.length; i++)
+        if (group[i].y - group[i - 1].y < gap) group[i].y = group[i - 1].y + gap;
+      if (group.length) {
+        const over = group[group.length - 1].y - bot;
+        if (over > 0) group.forEach(g => g.y -= over);
+        if (group[0].y < top) { const d = top - group[0].y; group.forEach(g => g.y += d); }
+      }
+    };
+    spread(items.filter(it => it.side > 0));
+    spread(items.filter(it => it.side < 0));
+
+    let wedges = "", leaders = "", labels = "";
+    items.forEach(it => {
+      const [x0, y0] = point(it.a0, R);
+      const [x1, y1] = point(it.a1, R);
+      const [ix1, iy1] = point(it.a1, innerR);
+      const [ix0, iy0] = point(it.a0, innerR);
+      const large = (it.a1 - it.a0) > Math.PI ? 1 : 0;
+      wedges += `<path class="wedge" d="M ${x0.toFixed(2)} ${y0.toFixed(2)}
+        A ${R} ${R} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}
+        L ${ix1.toFixed(2)} ${iy1.toFixed(2)}
+        A ${innerR} ${innerR} 0 ${large} 0 ${ix0.toFixed(2)} ${iy0.toFixed(2)} Z" fill="${it.sl.color}"/>`;
+
+      const [dx, dy] = point(it.mid, R);
+      const [ex, ey] = point(it.mid, elbowR);
+      const hx = it.side > 0 ? W - 132 : 132;
+      const tx = it.side > 0 ? hx + 8 : hx - 8;
+      const anchor = it.side > 0 ? "start" : "end";
+      leaders += `<polyline class="leader" points="${dx.toFixed(1)},${dy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)} ${hx},${it.y.toFixed(1)}" fill="none"/>
+        <circle class="leader-dot" cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="2.6"/>`;
+      labels += `<text x="${tx}" y="${(it.y - 3).toFixed(1)}" text-anchor="${anchor}" class="pie-label">${it.sl.label}</text>
+        <text x="${tx}" y="${(it.y + 11).toFixed(1)}" text-anchor="${anchor}" class="pie-pct">${money(it.sl.value)} · ${Math.round(it.frac * 100)}%</text>`;
+    });
+
+    document.getElementById("actualPie").innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="pieShadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.4"/>
+          </filter>
+        </defs>
+        <g filter="url(#pieShadow)">${wedges}</g>
+        <text x="${cx}" y="${cy - 8}" text-anchor="middle" class="pie-center-sub">Revenue</text>
+        <text x="${cx}" y="${cy + 13}" text-anchor="middle" class="pie-center-val">${money(total)}</text>
+        ${leaders}
+        ${labels}
+      </svg>`;
+
+    document.getElementById("actualLegend").innerHTML = slices.map(sl =>
+      `<div class="row">
+        <span class="swatch" style="background:${sl.color}"></span>
+        <span class="lg-label">${sl.label}</span>
+        <span class="lg-val">${money(sl.value)}</span>
+        <span class="lg-pct">${Math.round((sl.value / total) * 100)}%</span>
+      </div>`).join("");
+  }
+
+  const shortMoney = (n) => {
+    const sign = n < 0 ? "−" : "";
+    const a = Math.abs(n);
+    if (a >= 100000) return sign + "Rs " + (a / 100000).toFixed(a >= 1000000 ? 0 : 1).replace(/\.0$/, "") + "L";
+    if (a >= 1000)   return sign + "Rs " + Math.round(a / 1000) + "k";
+    return sign + "Rs " + Math.round(a);
+  };
+
+  function renderProfitChart(cols, currentRoas) {
+    chartCols = cols;
+    const W = 720, padX = 28, padTop = 46, plotH = 184;
+    const np = cols.map(c => c.netProfit);
+    const maxV = Math.max(0, ...np);
+    const minV = Math.min(0, ...np);
+    const range = (maxV - minV) || 1;
+    const zeroY = padTop + (maxV / range) * plotH;
+    const anyLoss = minV < 0;
+    // Reserve extra bottom space for below-zero value labels only when there are losses
+    const deepestBottom = anyLoss ? padTop + plotH : zeroY;
+    const xAxisY = deepestBottom + (anyLoss ? 36 : 24);
+    const youY = xAxisY + 16;
+    const H = youY + 12;
+    const slot = (W - padX * 2) / cols.length;
+    const barW = slot * 0.5;
+
+    let bars = "", labels = "";
+    cols.forEach((c, i) => {
+      const cx = padX + slot * (i + 0.5);
+      const v = c.netProfit;
+      const y = padTop + (maxV - v) / range * plotH;
+      const top = v >= 0 ? y : zeroY;
+      const h = Math.max(Math.abs(zeroY - y), 1);
+      const isCur = c.roas === currentRoas;
+      const fill = c.isProfit ? "#2bb38a" : "#c4566a";
+      bars += `<rect class="bar" data-roas="${c.roas}" x="${(cx - barW / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}"
+        rx="5" fill="${fill}" opacity="${isCur ? 1 : 0.72}"
+        ${isCur ? 'stroke="#fbbf24" stroke-width="2.5"' : ""}/>`;
+
+      // value label (above bar for profit, below for loss)
+      const vy = v >= 0 ? top - 8 : top + h + 16;
+      labels += `<text x="${cx.toFixed(1)}" y="${vy.toFixed(1)}" text-anchor="middle" class="bar-val ${c.isProfit ? "bv-pos" : "bv-neg"}">${shortMoney(v)}</text>`;
+      // x-axis ROAS label
+      labels += `<text x="${cx.toFixed(1)}" y="${xAxisY.toFixed(1)}" text-anchor="middle" class="bar-x ${isCur ? "bar-x-cur" : ""}">${c.roas}×</text>`;
+      if (isCur)
+        labels += `<text x="${cx.toFixed(1)}" y="${youY.toFixed(1)}" text-anchor="middle" class="bar-you">YOU</text>`;
+    });
+
+    document.getElementById("profitChart").innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+        <line x1="${padX}" y1="${zeroY.toFixed(1)}" x2="${W - padX}" y2="${zeroY.toFixed(1)}"
+          stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4"/>
+        <text x="2" y="${(zeroY - 6).toFixed(1)}" class="bar-zero">Rs 0</text>
+        ${bars}
+        ${labels}
+      </svg>`;
+  }
+
+  function calculate() {
+    const adSpend       = num("adSpend");
+    const sellingPrice  = num("sellingPrice");
+    const cogs          = num("cogs");
+    const shipping      = num("shipping");
+    const withholdingPct = num("withholdingTax");
+    const otherCosts    = num("otherCosts");
+    const returnRate    = Math.min(num("returnRate"), 100) / 100;
+    const keepRate      = 1 - returnRate;
+
+    // Withholding tax is a % of the product (selling) price
+    const withholdingTax = sellingPrice * (withholdingPct / 100);
+
+    // Effective contribution margin per gross (acquired) unit, after returns.
+    // Refunded orders recover COGS & tax (restocked) but still cost shipping & overhead.
+    const contributionMargin = keepRate * (sellingPrice - cogs - withholdingTax) - shipping - otherCosts;
+
+    // Contribution margin per order
+    const cmBox = document.getElementById("cmValue");
+    cmBox.textContent = money(contributionMargin);
+    cmBox.classList.toggle("neg", contributionMargin <= 0);
+
+    // Breakeven ROAS
+    const breakevenROAS = (contributionMargin > 0 && sellingPrice > 0)
+      ? sellingPrice / contributionMargin : Infinity;
+    const beBox = document.getElementById("breakevenValue");
+    if (isFinite(breakevenROAS)) {
+      beBox.textContent = breakevenROAS.toFixed(2) + "×";
+      beBox.classList.remove("invalid");
+    } else {
+      beBox.textContent = "N/A — contribution margin is not positive";
+      beBox.classList.add("invalid");
+    }
+
+    // Figures for any given ROAS
+    const metricsFor = (roas) => {
+      const grossRevenue = adSpend * roas;
+      const grossUnits = sellingPrice > 0 ? grossRevenue / sellingPrice : 0;
+      const keptUnits  = grossUnits * keepRate;
+      const revenue = grossRevenue * keepRate;           // net revenue after refunds
+      const returns = grossRevenue - revenue;            // refunded sales
+      const cogsTotal     = cogs * keptUnits;            // returns restocked → recovered
+      const taxTotal      = withholdingTax * keptUnits;  // tax on kept sales only
+      const shippingTotal = shipping * grossUnits;       // shipped every order (sunk on returns)
+      const overheadTotal = otherCosts * grossUnits;     // handled every order
+      const totalCost = adSpend + cogsTotal + shippingTotal + taxTotal + overheadTotal;
+      const netProfit = revenue - totalCost;
+      const margin = revenue > 0 ? (netProfit / revenue) * 100 : 0;
+      const isProfit = netProfit >= 0;
+      const orders = grossUnits;                         // 1 unit per order
+      const cpa = orders > 0 ? adSpend / orders : 0;     // cost per acquired order
+      const profitPerOrder = orders > 0 ? netProfit / orders : 0;
+      const mer = adSpend > 0 ? revenue / adSpend : 0;   // net revenue ÷ ad spend
+      const safety = (isFinite(breakevenROAS) && roas > 0) ? ((roas - breakevenROAS) / roas) * 100 : -100;
+      return { roas, orders, cpa, profitPerOrder, mer, safety, grossRevenue, returns, revenue,
+               adSpend, cogsTotal, shippingTotal, taxTotal, overheadTotal, totalCost, netProfit, margin, isProfit };
+    };
+
+    // Render the "Your Current ROAS" performance card
+    renderActual(metricsFor(num("currentRoas")), num("currentRoas"));
+
+    // Compute one column of figures per ROAS (3..10)
+    const cols = [];
+    for (let roas = 3; roas <= 10; roas++) cols.push(metricsFor(roas));
+
+    // Net-profit bar chart by ROAS
+    renderProfitChart(cols, Math.round(num("currentRoas")));
+
+    // Header row: ROAS values across the top
+    document.getElementById("tableHead").innerHTML =
+      `<th>ROAS</th>` + cols.map(c =>
+        `<th class="${c.isProfit ? "pos" : "neg"}">${c.roas}×</th>`).join("");
+
+    // Body: one row per metric
+    const moneyRow = (label, key, opts = {}) =>
+      `<tr><td>${label}</td>` + cols.map(c => {
+        const cls = opts.profitColor ? (c.isProfit ? "pos" : "neg") : "";
+        const val = opts.bold ? `<strong>${money(c[key])}</strong>` : money(c[key]);
+        return `<td class="${cls}">${val}</td>`;
+      }).join("") + `</tr>`;
+
+    let rows = "";
+    rows += moneyRow("Revenue", "grossRevenue");
+    rows += `<tr><td>Returns</td>` + cols.map(c =>
+      `<td class="neg">−${money(c.returns)}</td>`).join("") + `</tr>`;
+    rows += moneyRow("Ad Spend", "adSpend");
+    rows += moneyRow("COGS", "cogsTotal");
+    rows += moneyRow("Shipping", "shippingTotal");
+    rows += moneyRow("W. Tax", "taxTotal");
+    rows += moneyRow("Overhead", "overheadTotal");
+    rows += moneyRow("Total Cost", "totalCost", { bold: true });
+    rows += `<tr><td>Orders</td>` + cols.map(c =>
+      `<td>${count(c.orders)}</td>`).join("") + `</tr>`;
+    rows += moneyRow("CPA", "cpa");
+    rows += moneyRow("Net Profit / Order", "profitPerOrder", { profitColor: true });
+    rows += moneyRow("Net Profit", "netProfit", { profitColor: true });
+    rows += `<tr><td>MER (net)</td>` + cols.map(c =>
+      `<td>${c.mer.toFixed(2)}×</td>`).join("") + `</tr>`;
+    rows += `<tr><td>Margin %</td>` + cols.map(c =>
+      `<td class="${c.isProfit ? "pos" : "neg"}">${Math.round(c.margin)}%</td>`).join("") + `</tr>`;
+    rows += `<tr><td>Margin of Safety</td>` + cols.map(c =>
+      `<td class="${c.safety >= 0 ? "pos" : "neg"}">${Math.round(c.safety)}%</td>`).join("") + `</tr>`;
+    rows += `<tr><td>Status</td>` + cols.map(c =>
+      `<td><span class="status ${c.isProfit ? "profit" : "loss"}">${c.isProfit ? "Profit" : "Loss"}</span></td>`).join("") + `</tr>`;
+
+    document.getElementById("tableBody").innerHTML = rows;
+  }
+
+  function runCalc() {
+    calculate();
+    document.getElementById("placeholder").hidden = true;
+    document.getElementById("results").hidden = false;
+  }
+
+  // Calculate only when the button is pressed (or Enter inside an input)
+  document.getElementById("calcBtn").addEventListener("click", runCalc);
+  ids.forEach(id => el[id].addEventListener("keydown", e => {
+    if (e.key === "Enter") runCalc();
+  }));
+
+  // Hover a ROAS bar → show a revenue-breakdown donut popup
+  const chartEl = document.getElementById("profitChart");
+  const popup = document.getElementById("barPopup");
+  const positionPopup = (e) => {
+    const pad = 14, w = popup.offsetWidth, h = popup.offsetHeight;
+    let x = e.clientX + 18, y = e.clientY + 18;
+    if (x + w > window.innerWidth - pad) x = e.clientX - w - 18;
+    if (y + h > window.innerHeight - pad) y = window.innerHeight - h - pad;
+    if (y < pad) y = pad;
+    popup.style.left = x + "px";
+    popup.style.top = y + "px";
+  };
+  let activeBar = null;
+  const clearActive = () => { if (activeBar) { activeBar.classList.remove("bar-active"); activeBar = null; } };
+  chartEl.addEventListener("mouseover", (e) => {
+    const rect = e.target.closest && e.target.closest("rect.bar");
+    if (!rect) return;
+    const col = chartCols.find(c => c.roas === +rect.dataset.roas);
+    if (!col) return;
+    // highlight the bar whose pie chart is open
+    if (activeBar !== rect) { clearActive(); activeBar = rect; rect.classList.add("bar-active"); }
+    popup.innerHTML = barPopupContent(col);
+    popup.hidden = false;
+    positionPopup(e);
+  });
+  chartEl.addEventListener("mousemove", (e) => {
+    if (!popup.hidden) positionPopup(e);
+  });
+  chartEl.addEventListener("mouseout", (e) => {
+    if (!(e.target.closest && e.target.closest("rect.bar"))) return;
+    const to = e.relatedTarget;
+    if (to && to.closest && to.closest("rect.bar")) return; // moving to another bar
+    popup.hidden = true;
+    clearActive();
+  });
+</script>
+</body>
+</html>
